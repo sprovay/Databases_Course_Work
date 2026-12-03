@@ -1,0 +1,73 @@
+erDiagram
+    direction LR
+
+    USERS {
+        bigint user_id PK
+        varchar username UK
+        varchar email UK
+        boolean is_active
+    }
+    SUBSCRIPTIONS {
+        bigint subscription_id PK
+        bigint user_id FK
+        int plan_id FK
+        date start_date
+        date end_date
+        bigint renewed_from FK
+    }
+    PAYMENTS {
+        bigint payment_id PK
+        bigint subscription_id FK,UK
+        numeric amount
+        timestamptz paid_at
+    }
+    SUBSCRIPTION_PLANS {
+        int plan_id PK
+        varchar name UK
+        smallint duration_days
+    }
+    PLAN_PRICE_VERSIONS {
+        bigint price_version_id PK
+        int plan_id FK
+        numeric amount
+        timestamptz valid_from
+        timestamptz valid_to
+    }
+    WATCH_HISTORY {
+        bigint watch_id PK
+        bigint user_id FK
+        bigint movie_id FK
+        timestamptz watched_at
+        smallint duration_at_start
+        smallint progress_minutes
+    }
+    REVIEWS {
+        bigint review_id PK
+        bigint watch_id FK,UK
+        smallint rating
+    }
+    MOVIES {
+        bigint movie_id PK
+        varchar title
+        smallint release_year
+        smallint duration_minutes
+    }
+    MOVIE_GENRES {
+        bigint movie_id PK,FK
+        int genre_id PK,FK
+    }
+    GENRES {
+        int genre_id PK
+        varchar name UK
+    }
+
+    USERS ||--o{ SUBSCRIPTIONS : "оформляет"
+    SUBSCRIPTION_PLANS ||--o{ SUBSCRIPTIONS : "предоставляет"
+    SUBSCRIPTION_PLANS ||--|{ PLAN_PRICE_VERSIONS : "имеет цены"
+    SUBSCRIPTIONS o|--o{ SUBSCRIPTIONS : "предшествует"
+    SUBSCRIPTIONS ||--o| PAYMENTS : "оплачивается"
+    USERS ||--o{ WATCH_HISTORY : "смотрит"
+    MOVIES ||--o{ WATCH_HISTORY : "просматривается"
+    WATCH_HISTORY ||--o| REVIEWS : "оценивается"
+    MOVIES ||--o{ MOVIE_GENRES : "относится"
+    GENRES ||--o{ MOVIE_GENRES : "объединяет"

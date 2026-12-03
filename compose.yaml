@@ -1,0 +1,75 @@
+x-app: &app
+  build: .
+  image: online-cinema-course:local
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: online_cinema
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - cinema_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "online_cinema"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    <<: *app
+    command: ["python", "-m", "cinema.manage", "migrate"]
+    environment: &owner-env
+      DB_HOST: db
+      DB_NAME: online_cinema
+      DB_USER: postgres
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      API_DB_PASSWORD: ${API_DB_PASSWORD:?set API_DB_PASSWORD in .env}
+      REFRESH_DB_PASSWORD: ${REFRESH_DB_PASSWORD:?set REFRESH_DB_PASSWORD in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    environment:
+      DB_HOST: db
+      DB_NAME: online_cinema
+      DB_USER: cinema_api
+      DB_PASSWORD: ${API_DB_PASSWORD:?set API_DB_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  refresh:
+    <<: *app
+    command: ["python", "-m", "cinema.manage", "schedule-refresh"]
+    environment:
+      DB_HOST: db
+      DB_NAME: online_cinema
+      DB_USER: cinema_refresh
+      DB_PASSWORD: ${REFRESH_DB_PASSWORD:?set REFRESH_DB_PASSWORD in .env}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  tools:
+    <<: *app
+    profiles: ["tools"]
+    entrypoint: ["python", "-m", "cinema.manage"]
+    environment: *owner-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  cinema_data:
