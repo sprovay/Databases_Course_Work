@@ -1,5 +1,6 @@
 SET LOCAL search_path = cinema, public;
 
+-- Объединяет просмотры с названиями фильмов, признаком завершения и рецензиями.
 CREATE VIEW v_watch_operations AS
 SELECT w.watch_id, w.user_id, w.movie_id, m.title, w.watched_at,
        w.progress_minutes, w.duration_at_start,
@@ -9,6 +10,7 @@ FROM watch_history AS w
 JOIN movies AS m USING (movie_id)
 LEFT JOIN reviews AS r USING (watch_id);
 
+-- Ранжирует фильмы внутри жанра по числу завершённых просмотров.
 CREATE VIEW v_genre_movie_ranking AS
 WITH movie_stats AS (
     SELECT m.movie_id, m.title, count(w.watch_id) AS views_count,
@@ -23,6 +25,7 @@ FROM movie_stats AS s
 JOIN movie_genres AS mg USING (movie_id)
 JOIN genres AS g USING (genre_id);
 
+-- Считает просмотры, зрителей, завершения и минуты по жанрам.
 CREATE FUNCTION genre_monthly_facts(p_from date, p_to date)
 RETURNS TABLE (
     month_start date, genre_id integer, views_count bigint, viewers_count bigint,
@@ -40,6 +43,7 @@ LANGUAGE sql STABLE AS $$
     GROUP BY 1, 2
 $$;
 
+-- Сохраняет рассчитанную статистику за всё время.
 CREATE MATERIALIZED VIEW mv_genre_monthly_stats AS
 SELECT * FROM genre_monthly_facts(NULL, NULL);
 
@@ -53,6 +57,7 @@ CREATE TABLE report_refresh (
 
 INSERT INTO report_refresh (refreshed_at) VALUES (clock_timestamp());
 
+-- Обновляет витрину и возвращает отметку времени завершения.
 CREATE FUNCTION refresh_genre_summary() RETURNS timestamptz
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog, cinema, pg_temp

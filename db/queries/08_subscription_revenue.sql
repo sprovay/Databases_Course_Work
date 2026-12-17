@@ -1,3 +1,4 @@
+-- Считает выручку, новые покупки и продления по тарифам и месяцам.
 WITH months AS (
     SELECT (%(start)s::date + make_interval(months => i))::date AS month_start
     FROM generate_series(

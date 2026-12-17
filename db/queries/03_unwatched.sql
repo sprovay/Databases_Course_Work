@@ -1,3 +1,4 @@
+-- Возвращает страницу доступных фильмов, которые никто не начинал смотреть в указанный период.
 SELECT m.movie_id, m.title, m.release_year
 FROM cinema.movies AS m
 WHERE m.is_active AND NOT EXISTS (

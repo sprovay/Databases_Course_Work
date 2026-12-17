@@ -1,3 +1,4 @@
+-- Формирует помесячную статистику по жанрам и сравнивает число просмотров с прошлым месяцем.
 WITH months AS (
     SELECT (%(start)s::date + make_interval(months => i))::date AS month_start
     FROM generate_series(

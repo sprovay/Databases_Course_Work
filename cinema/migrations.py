@@ -8,6 +8,26 @@ from psycopg.rows import dict_row
 from .db import DB_DIR, conninfo
 
 
+# Each annotated file has the same SQL as the earlier file with the recorded checksum.
+_PRE_COMMENT_CHECKSUMS = {
+    # 001_initial.sql
+    "cd0852ecca1c4c551a344910a0619f688229ae26f33ccb8745db0d16ca3537a3":
+        "4d7289253247f37eefcff503d2f96d17d6f6741db556943c56e52bcf20247e35",
+    # 002_price_history.sql
+    "a9f74a92ab382d7a69a995fce4e25edfdf968a8f24c1953e42c1c697360e2c8f":
+        "2a14547c69a7ff20eb2573cd678df135e82fe5e4c9baeaa25aee5a5869ff97fa",
+    # 003_business.sql
+    "199a4324b74577f28783289e44b445df527f7fb82ba80f42d685e4cb6cd7b648":
+        "a2af3e1c6773dd1320a4c66c0a54a61b7601369ea1e9789b71be0541b9f8397b",
+    # 004_reports.sql
+    "9289783d773e2529e9491adaa312c80622a9ed04f414480db475721b3a6dc461":
+        "25e882fb193db42f1519ca73d9ad83e73d8c891adba1d1b1dea7c080648b14fd",
+    # 005_indexes.sql
+    "412ad0ab4221bacf28758fd6d01e57b0a8eb3cc921ca8af0ce3d62df5aa97265":
+        "e4f5b6338763ccf44427c871152c4945069723544c80c412188d3a652ba73cc6",
+}
+
+
 def migrate(dbname=None, target=None):
     options = {"dbname": dbname} if dbname else {}
     paths = sorted((DB_DIR / "migrations").glob("*.sql"))
@@ -34,7 +54,7 @@ def migrate(dbname=None, target=None):
             version = path.name.split("_", 1)[0]
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
             if path.name in applied:
-                if applied[path.name] != digest:
+                if applied[path.name] not in (digest, _PRE_COMMENT_CHECKSUMS.get(digest)):
                     raise ValueError(f"Применённая миграция была изменена: {path.name}")
                 if target is not None and version > target:
                     raise ValueError("Откат версии этим методом не поддерживается")

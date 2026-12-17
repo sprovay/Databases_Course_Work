@@ -1,3 +1,4 @@
+-- Считает число рецензий и среднюю оценку фильма, затем отбирает фильмы по обоим порогам.
 SELECT m.movie_id, m.title, count(*) AS reviews_count, round(avg(r.rating), 2) AS average_rating
 FROM cinema.reviews AS r
 JOIN cinema.watch_history AS w USING (watch_id)

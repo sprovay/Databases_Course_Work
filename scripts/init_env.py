@@ -4,15 +4,13 @@ from secrets import token_hex
 from tempfile import NamedTemporaryFile
 
 
-def create_env(path):
+def write_env_once(path, values):
     if path.exists():
         return
 
-    secrets = ("POSTGRES_PASSWORD", "API_DB_PASSWORD", "REFRESH_DB_PASSWORD", "JWT_SECRET")
     with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent) as temporary:
-        for name in secrets:
-            temporary.write(f"{name}={token_hex(32)}\n")
-        temporary.write("API_PORT=8000\n")
+        for name, value in values.items():
+            temporary.write(f"{name}={value}\n")
         temporary.flush()
 
         # Publish the complete file without overwriting an existing configuration.
@@ -20,6 +18,12 @@ def create_env(path):
             link(temporary.name, path)
         except FileExistsError:
             pass
+
+
+def create_env(path, api_port=8000):
+    secrets = ("POSTGRES_PASSWORD", "API_DB_PASSWORD", "REFRESH_DB_PASSWORD", "JWT_SECRET")
+    values = {name: token_hex(32) for name in secrets}
+    write_env_once(path, {**values, "API_PORT": api_port})
 
 
 if __name__ == "__main__":

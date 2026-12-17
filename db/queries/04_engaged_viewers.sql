@@ -1,3 +1,4 @@
+-- Возвращает страницу зрителей с хотя бы одним завершённым просмотром, начатым в указанный период.
 SELECT u.user_id, u.username
 FROM cinema.users AS u
 WHERE EXISTS (

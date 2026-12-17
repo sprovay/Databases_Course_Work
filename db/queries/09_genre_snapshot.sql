@@ -1,3 +1,4 @@
+-- Читает сохранённую статистику по жанрам за период и время её последнего обновления.
 WITH snapshot_rows AS (
     SELECT ms.month_start, ms.genre_id, g.name AS genre, ms.views_count, ms.viewers_count,
            ms.completed_count, ms.watched_minutes,
