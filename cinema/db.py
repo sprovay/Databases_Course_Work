@@ -37,7 +37,6 @@ def query(name):
 
 @contextmanager
 def disposable_database():
-    """Create a project-owned sandbox for tests and remove it after closing clients."""
     name = f"cinema_test_{uuid4().hex}"
     with psycopg.connect(conninfo(), autocommit=True) as owner:
         owner.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))

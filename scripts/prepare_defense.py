@@ -6,6 +6,7 @@ from datetime import datetime
 from functools import partial
 from pathlib import Path
 from secrets import token_urlsafe
+from tempfile import NamedTemporaryFile
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
@@ -47,12 +48,17 @@ def credentials_file(suffix, demo):
     values = {
         "SEED_ANCHOR": datetime.now(ZoneInfo("Europe/Moscow")).date().isoformat() if demo else "2026-11-28",
         "VIEWER_PASSWORD": token_urlsafe(24),
+        "ADMIN_USERNAME": "defense_admin",
+        "ADMIN_PASSWORD": token_urlsafe(24),
     }
-    if demo:
-        values["ADMIN_USERNAME"] = "defense_admin"
-        values["ADMIN_PASSWORD"] = token_urlsafe(24)
     write_env_once(path, values)
     settings = dict(line.split("=", 1) for line in path.read_text(encoding="utf-8").splitlines())
+    if values.keys() - settings.keys():
+        settings = {**values, **settings}
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as temporary:
+            for name, value in settings.items():
+                temporary.write(f"{name}={value}\n")
+        os.replace(temporary.name, path)
     return path, settings
 
 
@@ -115,14 +121,15 @@ def prepare(mode):
     compose("up", "-d", "--build", "--wait", "api", "refresh")
     expect(request(port, "/health"), {200}, "Проверка готовности API")
     seed_viewers = DEMO_VIEWERS if demo else BENCHMARK_VIEWERS
-    prepare_viewers(port, seed_viewers + RACE_VIEWERS if demo else seed_viewers,
-                    settings["VIEWER_PASSWORD"])
+    viewers = DEMO_VIEWERS + RACE_VIEWERS
+    prepare_viewers(port, viewers if demo else seed_viewers + viewers, settings["VIEWER_PASSWORD"])
     compose("run", "--rm", "-T", "tools", "seed", "--profile", mode,
             "--anchor", settings["SEED_ANCHOR"], "--users", *seed_viewers)
-    if demo:
-        admin_token = prepare_admin(port, compose, settings)
-        prepare_race_plans(port, admin_token)
+    admin_token = prepare_admin(port, compose, settings)
+    prepare_race_plans(port, admin_token)
+    db_host = compose("exec", "-T", "db", "hostname", "-i", capture_output=True).stdout.strip()
     print(f"Стенд {mode} готов: http://localhost:{port}/docs")
+    print(f"DBeaver — Host {db_host}, Port 5432, Database online_cinema, Username cinema_api")
     print(f"Локальные данные для входа: {login_path.name}")
 
 

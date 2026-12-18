@@ -8,7 +8,6 @@ from psycopg.rows import dict_row
 from .db import DB_DIR, conninfo
 
 
-# Each annotated file has the same SQL as the earlier file with the recorded checksum.
 _PRE_COMMENT_CHECKSUMS = {
     # 001_initial.sql
     "cd0852ecca1c4c551a344910a0619f688229ae26f33ccb8745db0d16ca3537a3":
@@ -21,6 +20,8 @@ _PRE_COMMENT_CHECKSUMS = {
         "a2af3e1c6773dd1320a4c66c0a54a61b7601369ea1e9789b71be0541b9f8397b",
     # 004_reports.sql
     "9289783d773e2529e9491adaa312c80622a9ed04f414480db475721b3a6dc461":
+        "25e882fb193db42f1519ca73d9ad83e73d8c891adba1d1b1dea7c080648b14fd",
+    "ed4735c3978f231236fa0d2876194476065604b11af528eff45ab28190f248d0":
         "25e882fb193db42f1519ca73d9ad83e73d8c891adba1d1b1dea7c080648b14fd",
     # 005_indexes.sql
     "412ad0ab4221bacf28758fd6d01e57b0a8eb3cc921ca8af0ce3d62df5aa97265":
@@ -54,7 +55,9 @@ def migrate(dbname=None, target=None):
             version = path.name.split("_", 1)[0]
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
             if path.name in applied:
-                if applied[path.name] not in (digest, _PRE_COMMENT_CHECKSUMS.get(digest)):
+                recorded_digest = applied[path.name]
+                original_digest = _PRE_COMMENT_CHECKSUMS.get(digest, digest)
+                if _PRE_COMMENT_CHECKSUMS.get(recorded_digest, recorded_digest) != original_digest:
                     raise ValueError(f"Применённая миграция была изменена: {path.name}")
                 if target is not None and version > target:
                     raise ValueError("Откат версии этим методом не поддерживается")

@@ -1,3 +1,6 @@
+-- postgress - миграции и служебные операции
+-- cinema_api - api-handles
+-- cinema_refresh - обновление mv
 REVOKE ALL ON SCHEMA cinema FROM PUBLIC;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA cinema FROM PUBLIC;
 GRANT USAGE ON SCHEMA cinema TO cinema_api, cinema_refresh;

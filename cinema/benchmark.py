@@ -38,7 +38,7 @@ def benchmark(db, repetitions):
     state = db.execute("SELECT profile, anchor FROM cinema.demo_load").fetchone()
     views = db.execute("SELECT count(*) AS n FROM cinema.watch_history").fetchone()["n"]
     if state is None or state["profile"] != "benchmark" or views < 100_000:
-        raise ValueError("Сначала загрузите набор benchmark от 100000 просмотров в отдельную БД")
+        raise ValueError("Сначала загрузите набор benchmark от 100000 просмотров")
 
     user_id = db.execute("""
         SELECT user_id FROM cinema.watch_history ORDER BY watch_id LIMIT 1
